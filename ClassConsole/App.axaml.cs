@@ -56,6 +56,8 @@ namespace ClassConsole
 
                 desktop.MainWindow = mainWindow;
                 desktop.Exit += Desktop_Exit;
+
+                SingleInstance.ListenForShowRequests(mainWindow);
             }
 
             base.OnFrameworkInitializationCompleted();
