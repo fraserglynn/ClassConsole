@@ -4,6 +4,7 @@ using ClassConsole.Styles;
 using Serilog;
 using System;
 using System.IO;
+using System.Threading;
 using Velopack;
 
 namespace ClassConsole
@@ -26,25 +27,37 @@ namespace ClassConsole
             ConfigureLogging();
             Log.Information("ClassConsole {Version} starting", AppVersion.Full);
 
-            Motion.ReadSystemSetting();
-            if (Motion.IsReduced)
+            // Held until ClassConsole closes, so that a second copy can tell this one is already open
+            using (Mutex singleInstanceMutex = new(true, SingleInstance.MutexName, out bool isFirstInstance))
             {
-                Log.Information("Animation effects are turned off in Windows, so ClassConsole won't animate either");
-            }
+                if (isFirstInstance == false)
+                {
+                    Log.Information("ClassConsole is already open, so showing that window and closing this copy");
+                    SingleInstance.ShowOpenWindow();
+                    Log.CloseAndFlush();
+                    return;
+                }
 
-            try
-            {
-                BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
-            }
-            catch (Exception ex)
-            {
-                Log.Fatal(ex, "ClassConsole closed because of an unhandled error");
-                throw;
-            }
-            finally
-            {
-                Log.Information("ClassConsole closing");
-                Log.CloseAndFlush();
+                Motion.ReadSystemSetting();
+                if (Motion.IsReduced)
+                {
+                    Log.Information("Animation effects are turned off in Windows, so ClassConsole won't animate either");
+                }
+
+                try
+                {
+                    BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
+                }
+                catch (Exception ex)
+                {
+                    Log.Fatal(ex, "ClassConsole closed because of an unhandled error");
+                    throw;
+                }
+                finally
+                {
+                    Log.Information("ClassConsole closing");
+                    Log.CloseAndFlush();
+                }
             }
         }
 
